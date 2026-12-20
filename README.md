@@ -1,0 +1,87 @@
+# Strata Installer
+
+A modified copy of the [Strata Terminal](https://github.com/Niko1221/Strata/releases) installation script
+that lets you install **any released version**, not just the latest one.
+
+## Usage
+
+### Latest release (as before)
+
+```sh
+curl -fsSL --connect-timeout 15 --max-time 120 \
+  https://github.com/Niko1221/Strata/releases/latest/download/install.sh -o install.sh && sh install.sh
+```
+
+Or with this script:
+
+```sh
+sh install.sh
+```
+
+### A specific version
+
+Give the version number as the first argument — with or without the `v` prefix:
+
+```sh
+sh install.sh 0.2.35
+sh install.sh v0.2.35
+```
+
+Or via the `STRATA_VERSION` environment variable (useful when piping the script into a shell):
+
+```sh
+STRATA_VERSION=0.2.35 sh install.sh
+```
+
+Browse the available versions at
+<https://github.com/Niko1221/Strata/releases>.
+
+## What the script does
+
+1. Detects your system, processor, and graphics card so it can fetch the right archive.
+2. Downloads the Terminal archive named in the release's `install-manifest.txt` and checks its
+   SHA-256 checksum.
+3. Unpacks it into `${XDG_DATA_HOME:-~/.local/share}/strata/terminal/<version>` (no administrator
+   rights needed; nothing outside your home is touched).
+4. Verifies the release's signed feed with the Terminal it just unpacked (`strata update --check`).
+   If the check fails, it removes what it unpacked and stops.
+5. Puts a `strata` link in `~/.local/bin` and prints: `Installed. Run: strata launch`.
+
+The engine (the part that talks to your graphics card) and the model are **not** part of this
+installer: `strata launch` fetches the engine for your card the first time you choose a model,
+from the same release folder, signed.
+
+## Settings (all optional)
+
+| Variable                     | Default                          | Meaning                                                                 |
+|------------------------------|----------------------------------|-------------------------------------------------------------------------|
+| `STRATA_VERSION`             | *(empty = latest)*               | Version to install, e.g. `0.2.35` or `v0.2.35`. Same as the first argument. |
+| `STRATA_FEED`                | GitHub Releases of Niko1221/Strata | URL of the release folder to use instead (e.g. a local test feed).    |
+| `STRATA_DATA_DIR`            | `~/.local/share/strata`          | Where the Terminal is installed.                                       |
+| `STRATA_BIN_DIR`             | `~/.local/bin`                   | Where the `strata` link is created.                                    |
+| `STRATA_INSTALL_TEST_TRUST`  | *(unset)*                        | Set to `1` for a test feed: also fetch `<feed>/test-trust.json` and trust only that key for the signature check. |
+
+Example — installing a specific version from a local test feed:
+
+```sh
+STRATA_VERSION=0.2.35 STRATA_FEED=http://127.0.0.1:8099 sh install.sh
+```
+
+## Requirements
+
+- Linux x86_64 (NVIDIA/AMD card), Linux ARM64 (NVIDIA DGX Spark), or macOS on Apple silicon
+  (Windows: use `install.ps1` from the release).
+- `curl` or `wget`, `tar`, and `sha256sum` or `shasum`.
+
+## Differences from the upstream script
+
+The only change is version selection:
+
+- The version can be passed as the first argument or via `STRATA_VERSION`; a bare number gets the
+  `v` prefix the GitHub tags use (`0.2.35` → `v0.2.35`).
+- When a version is given, the download feed points at that tag
+  (`https://github.com/Niko1221/Strata/releases/download/<tag>`) instead of `latest`.
+- A non-existent version fails with a clear message instead of a generic network error.
+
+Everything else — platform detection, checksum verification, signed-feed check, and install layout —
+is unchanged from the upstream installer.
