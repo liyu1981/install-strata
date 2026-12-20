@@ -1,0 +1,6 @@
+
+# atrain local state
+/.atrain/
+*.db-wal
+*.db-shm
+
