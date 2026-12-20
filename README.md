@@ -38,6 +38,22 @@ STRATA_VERSION=0.2.35 sh install.sh
 Browse the available versions at
 <https://github.com/Niko1221/Strata/releases>.
 
+### Download an archive without installing
+
+To download the Terminal archive of a version into a folder of your choice — checksum-checked,
+but **nothing is installed** (no unpacking, no `strata` link) — use `-o DIR` / `--output DIR`
+(or `STRATA_OUTPUT`):
+
+```sh
+sh install.sh 0.2.35 -o ~/strata-archive
+# same as:
+STRATA_OUTPUT=~/strata-archive sh install.sh 0.2.35
+```
+
+The file keeps its release name, e.g. `~/strata-archive/strata-control-0.1.85-linux-x86_64.tar.gz`
+(the archive's own version can differ from the release tag). If the target file already exists,
+the installer stops without overwriting it.
+
 ## What the script does
 
 1. Detects your system, processor, and graphics card so it can fetch the right archive.
@@ -58,6 +74,7 @@ from the same release folder, signed.
 | Variable                     | Default                          | Meaning                                                                 |
 |------------------------------|----------------------------------|-------------------------------------------------------------------------|
 | `STRATA_VERSION`             | *(empty = latest)*               | Version to install, e.g. `0.2.35` or `v0.2.35`. Same as the first argument. |
+| `STRATA_OUTPUT`              | *(unset)*                        | Download-only mode: save the checked archive into this folder and stop. Same as `-o DIR`. |
 | `STRATA_FEED`                | GitHub Releases of Niko1221/Strata | URL of the release folder to use instead (e.g. a local test feed).    |
 | `STRATA_DATA_DIR`            | `~/.local/share/strata`          | Where the Terminal is installed.                                       |
 | `STRATA_BIN_DIR`             | `~/.local/bin`                   | Where the `strata` link is created.                                    |
@@ -84,6 +101,8 @@ The only change is version selection:
 - When a version is given, the download feed points at that tag
   (`https://github.com/Niko1221/Strata/releases/download/<tag>`) instead of `latest`.
 - A non-existent version fails with a clear message instead of a generic network error.
+- `-o DIR` / `--output DIR` (or `STRATA_OUTPUT`) downloads the checked archive into a folder and
+  stops, without installing.
 
 Everything else — platform detection, checksum verification, signed-feed check, and install layout —
 is unchanged from the upstream installer.

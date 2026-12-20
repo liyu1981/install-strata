@@ -6,6 +6,11 @@
 # By default this installs the LATEST release. To install a specific released version, give the version number (with or without the "v"):
 #     sh install.sh 0.2.35          (or: sh install.sh v0.2.35, or STRATA_VERSION=0.2.35 sh install.sh)
 #
+# To only download the archive of a version into a folder of your choice, WITHOUT installing anything:
+#     sh install.sh 0.2.35 -o ~/strata-archive     (or: STRATA_OUTPUT=~/strata-archive sh install.sh 0.2.35)
+# The archive is downloaded under its release name (e.g. strata-control-0.1.85-linux-x86_64.tar.gz), its checksum is checked, and then the
+# installer stops: nothing is unpacked, no link is made.
+#
 # What it does, in order (and nothing else):
 #   1. finds out which computer this is (system, processor, graphics card) so it can fetch the right archive;
 #   2. downloads the Terminal archive named in the release folder's install-manifest.txt and checks its SHA-256 against it;
@@ -20,12 +25,32 @@
 # <feed> is where the release folder is hosted: GitHub Releases of Niko1221/Strata (the "latest" release's files), built in as the default.
 # Set STRATA_FEED to another folder (a URL) to use that instead, for example a local test feed:  STRATA_FEED=http://127.0.0.1:8099 sh install.sh
 #
-# Settings (all optional): STRATA_VERSION, STRATA_FEED, STRATA_DATA_DIR (default ~/.local/share/strata), STRATA_BIN_DIR (default ~/.local/bin),
-# STRATA_INSTALL_TEST_TRUST=1 (a test feed: also fetch <feed>/test-trust.json and trust only that key for the check in step 4).
+# Settings (all optional): STRATA_VERSION, STRATA_OUTPUT, STRATA_FEED, STRATA_DATA_DIR (default ~/.local/share/strata), STRATA_BIN_DIR
+# (default ~/.local/bin), STRATA_INSTALL_TEST_TRUST=1 (a test feed: also fetch <feed>/test-trust.json and trust only that key for the check
+# in step 4).
 set -eu
 
-# The version to install: the first argument, or STRATA_VERSION; empty means the latest release.
-VERSION="${STRATA_VERSION:-${1:-}}"
+say() { printf '%s\n' "$*"; }
+die() { printf 'strata installer: %s\n' "$*" >&2; exit 1; }
+
+# Arguments:  sh install.sh [version] [-o DIR]
+#   version   which release to use (with or without the "v"); none means the latest
+#   -o DIR    download only: save the checked archive into DIR and stop, install nothing (same as STRATA_OUTPUT)
+VERSION=""
+OUTPUT_DIR="${STRATA_OUTPUT:-}"
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    -o|--output) [ "$#" -ge 2 ] || die "-o/--output needs a directory, for example: sh install.sh 0.2.35 -o ~/strata-archive"
+                 OUTPUT_DIR="$2"; shift 2 ;;
+    --output=*)  OUTPUT_DIR="${1#--output=}"; shift ;;
+    -o*)         OUTPUT_DIR="${1#-o}"; shift ;;
+    -*)          die "unknown option '$1'. Usage: sh install.sh [version] [-o DIR] (DIR = download only, install nothing)" ;;
+    *)           [ -z "$VERSION" ] || die "only one version can be given (got '$VERSION' and '$1')"; VERSION="$1"; shift ;;
+  esac
+done
+VERSION="${VERSION:-${STRATA_VERSION:-}}"
+
+# The version to install: the argument, or STRATA_VERSION; empty means the latest release.
 if [ -n "$VERSION" ]; then
   case "$VERSION" in
     v[0-9]*) : ;;                              # already has the "v" a GitHub tag uses (v0.2.36)
@@ -43,9 +68,6 @@ FEED="${STRATA_FEED:-$DEFAULT_FEED}"
 FEED="${FEED%/}"
 DATA_DIR="${STRATA_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/strata}"
 BIN_DIR="${STRATA_BIN_DIR:-$HOME/.local/bin}"
-
-say() { printf '%s\n' "$*"; }
-die() { printf 'strata installer: %s\n' "$*" >&2; exit 1; }
 
 [ -n "$FEED" ] || die "this installer does not know where the Strata release folder is. Set STRATA_FEED to its address and run it again, for example: STRATA_FEED=https://example.org/strata sh install.sh"
 
@@ -170,6 +192,17 @@ main() {
   got=$(sha "$work/terminal.tar.gz")
   [ "$got" = "$want" ] || die "the download does not match the release's checksum (got $got, wanted $want). It was not installed; try again, and if it repeats the release folder is damaged."
   say "  Checksum ok."
+
+  # ---- download only: keep the checked archive in OUTPUT_DIR and stop (no unpacking, no install, no link)
+  if [ -n "$OUTPUT_DIR" ]; then
+    mkdir -p "$OUTPUT_DIR" || die "the output folder $OUTPUT_DIR could not be made. Nothing was installed."
+    if [ -e "$OUTPUT_DIR/$rel" ] || [ -L "$OUTPUT_DIR/$rel" ]; then
+      die "$OUTPUT_DIR/$rel already exists. Remove it, or give another folder with -o. Nothing was installed."
+    fi
+    mv "$work/terminal.tar.gz" "$OUTPUT_DIR/$rel" || die "the archive could not be moved into $OUTPUT_DIR. Nothing was installed."
+    say "Downloaded $OUTPUT_DIR/$rel (not installed)."
+    return 0
+  fi
 
   # ---- 3. unpack
   dest="$DATA_DIR/terminal/$version"
