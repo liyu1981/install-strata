@@ -73,14 +73,28 @@ file is written beside it when `sha256sum` or `shasum` is available. Interrupted
 
 It honours `STRATA_DATA_DIR`, `STRATA_COMPONENTS_DIR` and `STRATA_BIN_DIR` like the installer.
 Models, chats, profiles and settings are **not** included; copy your model folders separately if
-you need them. To restore, extract the archive into the Strata data folder
-(`${STRATA_DATA_DIR:-~/.local/share/strata}`) and put `bin/strata` back in `~/.local/bin` — or
-recreate the launcher link as below:
+you need them.
+
+### Restore a backup
+
+`restore.sh` puts a backup made by `backup.sh` back in place:
 
 ```sh
-tar -xzf strata-backup-<version>-<timestamp>.tar.gz -C ~/.local/share/strata
-# if the backed-up launcher was a normal file: cp -P ~/.local/share/strata/bin/strata ~/.local/bin/strata
-ln -sfn ~/.local/share/strata/terminal/current/bin/strata ~/.local/bin/strata
+sh restore.sh strata-backup-0.1.85-20261223-092907.tar.gz
+```
+
+It checks the archive against its `.sha256` file when present, validates the members and
+`backup-manifest.txt` before touching anything, then restores the components folder, the Terminal
+release with its `terminal/current` link, and the launcher. Files already at those paths are kept
+as `<name>.before-restore-<timestamp>` instead of being deleted.
+
+By default everything returns to the paths recorded in the backup manifest. To restore elsewhere,
+pass `-o DIR` / `--data-dir DIR` (or `STRATA_DATA_DIR`), plus `--components-dir DIR` /
+`STRATA_COMPONENTS_DIR` and `--bin-dir DIR` / `STRATA_BIN_DIR` as needed. For example:
+
+```sh
+sh restore.sh strata-backup-0.1.85-20261223-092907.tar.gz -o /tmp/strata-restore/strata \
+  --bin-dir /tmp/strata-restore/bin
 ```
 
 ## What the script does
