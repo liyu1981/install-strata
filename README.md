@@ -54,6 +54,35 @@ The file keeps its release name, e.g. `~/strata-archive/strata-control-0.1.85-li
 (the archive's own version can differ from the release tag). If the target file already exists,
 the installer stops without overwriting it.
 
+### Back up the installed Terminal and its components
+
+`backup.sh` saves the active Terminal release, the `strata` launcher (`~/.local/bin/strata`) and the
+whole `components` folder (engines, model-shape engines, Control and the updater's state) into one
+archive:
+
+```sh
+sh backup.sh                          # writes ./strata-backup-<version>-<timestamp>.tar.gz
+sh backup.sh -o ~/strata-backups      # or: STRATA_BACKUP_DIR=~/strata-backups sh backup.sh
+```
+
+The archive contains `terminal/<version>` with `terminal/current` linked relatively, the launcher
+as `bin/strata` (preserved as a link or file), the components folder (normally `components/`), and a
+`backup-manifest.txt` describing the original paths and installed components. A `.sha256` checksum
+file is written beside it when `sha256sum` or `shasum` is available. Interrupted update staging
+(`.s`) is left out.
+
+It honours `STRATA_DATA_DIR`, `STRATA_COMPONENTS_DIR` and `STRATA_BIN_DIR` like the installer.
+Models, chats, profiles and settings are **not** included; copy your model folders separately if
+you need them. To restore, extract the archive into the Strata data folder
+(`${STRATA_DATA_DIR:-~/.local/share/strata}`) and put `bin/strata` back in `~/.local/bin` — or
+recreate the launcher link as below:
+
+```sh
+tar -xzf strata-backup-<version>-<timestamp>.tar.gz -C ~/.local/share/strata
+# if the backed-up launcher was a normal file: cp -P ~/.local/share/strata/bin/strata ~/.local/bin/strata
+ln -sfn ~/.local/share/strata/terminal/current/bin/strata ~/.local/bin/strata
+```
+
 ## What the script does
 
 1. Detects your system, processor, and graphics card so it can fetch the right archive.
